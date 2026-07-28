@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#cc1f1f"/>
-  <g fill="#fff">
-    <path d="M124 200h200v-52l84 84-84 84v-52H124z" opacity=".95"/>
-    <path d="M388 312H188v52l-84-84 84-84v52h200z" opacity=".7" transform="translate(0 44)"/>
-  </g>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path d="M122 194h185v-58l95 86-95 86v-58H122Z" fill="#fff"/>
+  <path d="M390 318H205v-58l-95 86 95 86v-58h185Z" fill="#fff" opacity=".85"/>
 </svg>

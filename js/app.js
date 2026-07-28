@@ -18,10 +18,11 @@
     toolOutWrap: $('#tool-out-wrap')
   };
 
-  const CATEGORY_ICON = {
-    image: '🖼️', pdf: '📄', data: '📊', archive: '🗜️',
-    audio: '🎵', video: '🎬', doc: '📝', ebook: '📚', font: '🔤', unknown: '📦'
-  };
+  function categoryTile(category) {
+    const cat = category || 'unknown';
+    return '<span class="ficon cat-' + cat + '" aria-hidden="true">' +
+      KV.icon(KV.catIcon[cat] || 'box', 20) + '</span>';
+  }
 
   /* ---------- options ---------- */
 
@@ -94,7 +95,9 @@
   function outputChips(outputs) {
     return outputs.map(function (o) {
       return '<a class="out-chip" href="' + o.url + '" download="' + KV.escapeHtml(o.name) + '">' +
-        '⬇ ' + KV.escapeHtml(o.name) + ' <span>(' + KV.fmtBytes(o.blob.size) + ')</span></a>';
+        KV.icon('download', 14) +
+        '<span class="chip-name">' + KV.escapeHtml(o.name) + '</span>' +
+        '<span class="chip-size">(' + KV.fmtBytes(o.blob.size) + ')</span></a>';
     }).join('');
   }
 
@@ -106,25 +109,26 @@
       li.className = 'file-row';
       els.list.appendChild(li);
     }
-    const icon = CATEGORY_ICON[(entry.info && entry.info.category) || 'unknown'];
     let statusHtml = '';
-    if (entry.status === 'detect') statusHtml = '<span class="st st-work">Felismerés…</span>';
-    else if (entry.status === 'working') statusHtml = '<span class="st st-work">Konvertálás… <b class="pct"></b></span>';
-    else if (entry.status === 'done') statusHtml = '<span class="st st-done">Kész ✓</span>';
+    if (entry.status === 'detect') statusHtml = '<span class="st st-work"><span class="spin"></span>Felismerés…</span>';
+    else if (entry.status === 'working') statusHtml = '<span class="st st-work"><span class="spin"></span>Konvertálás… <b class="pct"></b></span>';
+    else if (entry.status === 'done') statusHtml = '<span class="st st-done">' + KV.icon('check', 14) + 'Kész</span>';
     else if (entry.status === 'error') statusHtml = '<span class="st st-err">' + KV.escapeHtml(entry.error || 'Hiba') + '</span>';
 
     li.innerHTML =
       '<div class="row-main">' +
         (entry.thumb
           ? '<img class="fthumb" src="' + entry.thumb + '" alt="" loading="lazy">'
-          : '<span class="ficon" aria-hidden="true">' + icon + '</span>') +
+          : categoryTile(entry.info && entry.info.category)) +
         '<div class="fmeta"><strong>' + KV.escapeHtml(entry.file.name) + '</strong>' +
           '<span>' + KV.fmtBytes(entry.file.size) +
           (entry.info ? ' · ' + KV.escapeHtml(entry.info.label) : '') + '</span></div>' +
-        (entry.info ? targetSelectHtml(entry) : '') +
-        '<button class="btn btn-small convert-one" type="button"' +
-          (entry.status === 'working' || entry.status === 'detect' ? ' disabled' : '') + '>Konvertálás</button>' +
-        '<button class="row-remove" type="button" title="Eltávolítás" aria-label="Eltávolítás">×</button>' +
+        '<div class="row-ctl">' +
+          (entry.info ? targetSelectHtml(entry) : '') +
+          '<button class="btn btn-primary btn-small convert-one" type="button"' +
+            (entry.status === 'working' || entry.status === 'detect' ? ' disabled' : '') + '>Konvertálás</button>' +
+          '<button class="row-remove" type="button" title="Eltávolítás" aria-label="Eltávolítás">' + KV.icon('x', 16) + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="row-status">' + statusHtml + '</div>' +
       '<div class="row-outputs">' + outputChips(entry.outputs) + '</div>';

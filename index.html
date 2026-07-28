@@ -6,88 +6,130 @@
   <title>Fájlkonverter — minden fájl, egy helyen, 100% böngészőben</title>
   <meta name="description" content="Ingyenes online fájlkonverter: kép (PNG, JPG, WebP, HEIC, TIFF…), PDF, Excel/CSV/JSON, Word (DOCX), EPUB, betűtípus, ZIP/TAR/GZ, hang és videó átalakítás — minden a böngésződben fut, a fájlok nem kerülnek feltöltésre.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#2e2e2e">
+  <meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6f9" media="(prefers-color-scheme: light)">
   <meta property="og:title" content="Fájlkonverter — minden fájl, egy helyen, 100% böngészőben">
   <meta property="og:description" content="Kép, PDF, Excel/CSV/JSON, DOCX, EPUB, betűtípus, ZIP, hang és videó átalakítás feltöltés nélkül — a fájljaid a gépeden maradnak.">
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23cc1f1f'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%87%84%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Cpath d='M24 38h36V27L79 44 60 61V50H24Z' fill='white'/%3E%3Cpath d='M76 62H40V51L21 68l19 17V74h36Z' fill='white' opacity='.85'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 
 <header class="site-head">
-  <div class="wrap head-inner">
-    <span class="brand"><span class="brand-mark" aria-hidden="true">⇄</span> Fájlkonverter</span>
-    <span class="privacy-badge" title="A fájlok nem hagyják el a gépedet">🔒 100% böngészőben — nincs feltöltés</span>
+  <div class="head-inner wrap" style="padding-left:0;padding-right:0;max-width:980px;">
+    <span class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+          <path d="M5 8.5h9.2V5.6L19.6 10l-5.4 4.4v-2.9H5Z"/>
+          <path d="M19 15.5H9.8v-2.9L4.4 17l5.4 4.4v-2.9H19Z" opacity=".8"/>
+        </svg>
+      </span>
+      Fájlkonverter
+    </span>
+    <span class="privacy-badge" title="A fájlok nem hagyják el a gépedet">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a.6.6 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      Nincs feltöltés — minden a gépeden fut
+    </span>
   </div>
 </header>
 
 <main class="wrap">
 
   <section class="hero">
-    <h1>Minden fájl. Egy helyen.</h1>
-    <p class="lead">Kép, PDF, Excel/CSV/JSON, ZIP, hang és videó átalakítása — közvetlenül a
-    böngésződben. A fájljaid <strong>nem kerülnek feltöltésre sehova</strong>: minden a saját
-    gépeden történik.</p>
+    <h1>Konvertálj <span class="grad">bármit</span>. Helyben.</h1>
+    <p class="lead">Kép, PDF, táblázat, Word, e-könyv, betűtípus, hang és videó —
+    a fájljaid <strong>nem hagyják el a gépedet</strong>, minden a böngésződben történik.</p>
+    <ol class="steps" aria-label="Használat három lépésben">
+      <li><span class="step-n">1</span> Húzd be a fájlokat</li>
+      <li><span class="step-n">2</span> Válassz célformátumot</li>
+      <li><span class="step-n">3</span> Konvertálás és letöltés</li>
+    </ol>
   </section>
 
   <section id="dropzone" class="dropzone" tabindex="0" role="button"
            aria-label="Fájlok hozzáadása kattintással vagy húzd ide őket">
-    <div class="dz-icon" aria-hidden="true">📂</div>
+    <span class="dz-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+    </span>
     <p class="dz-title">Húzd ide a fájlokat</p>
-    <p class="dz-sub">vagy <label class="dz-browse" for="file-input">tallózz a gépeden</label> —
-      akár többet, akár egész mappát. Képet a vágólapról is beilleszthetsz (Ctrl+V).</p>
+    <p class="dz-sub">vagy <label class="dz-browse" for="file-input">válassz fájlokat</label> a gépedről</p>
+    <p class="dz-hint">Több fájl és egész mappa is jöhet · képet a vágólapról is beilleszthetsz (Ctrl+V)</p>
     <input type="file" id="file-input" multiple hidden>
   </section>
 
   <details class="options">
-    <summary>Beállítások</summary>
-    <div class="opt-grid">
-      <label>Kép-minőség (JPG/WebP/AVIF)
-        <span class="opt-inline"><input type="range" id="opt-quality" min="0.3" max="1" step="0.05" value="0.9">
-        <b id="opt-quality-val">90%</b></span>
-      </label>
-      <label>Kép átméretezése (leghosszabb oldal, px — üresen: eredeti)
-        <input type="number" id="opt-maxdim" min="16" max="20000" step="1" placeholder="pl. 1920">
-      </label>
-      <label>JPG háttérszín (átlátszó képeknél)
-        <input type="color" id="opt-bg" value="#ffffff">
-      </label>
-      <label>PDF → kép felbontás
-        <select id="opt-pdfscale">
-          <option value="1">1× (gyors)</option>
-          <option value="2" selected>2× (ajánlott)</option>
-          <option value="3">3× (nyomdai)</option>
-        </select>
-      </label>
-      <label>PDF oldalak (pl. 1-3,5 — üresen: mind)
-        <input type="text" id="opt-pdfpages" inputmode="numeric" placeholder="összes oldal">
-      </label>
-      <label>Hang bitráta
-        <select id="opt-kbps">
-          <option value="128">128 kbps</option>
-          <option value="192" selected>192 kbps</option>
-          <option value="256">256 kbps</option>
-          <option value="320">320 kbps</option>
-        </select>
-      </label>
-      <label>GIF szélesség / képkocka
-        <span class="opt-inline">
-          <input type="number" id="opt-gifwidth" min="120" max="1280" step="10" value="480"> px ·
-          <input type="number" id="opt-giffps" min="4" max="30" step="1" value="10"> fps
-        </span>
-      </label>
-      <label>CSV elválasztó (kimenet)
-        <select id="opt-delim">
-          <option value="auto" selected>vessző (,)</option>
-          <option value=";">pontosvessző (;)</option>
-          <option value="tab">tabulátor</option>
-        </select>
-      </label>
+    <summary>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></svg>
+      Beállítások
+      <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="opt-body">
+      <div class="opt-section">
+        <h3>Kép</h3>
+        <div class="opt-grid">
+          <label>Minőség (JPG/WebP/AVIF)
+            <span class="opt-inline"><input type="range" id="opt-quality" min="0.3" max="1" step="0.05" value="0.9">
+            <b id="opt-quality-val">90%</b></span>
+          </label>
+          <label>Átméretezés (leghosszabb oldal, px)
+            <input type="number" id="opt-maxdim" min="16" max="20000" step="1" placeholder="eredeti méret">
+          </label>
+          <label>JPG háttérszín (átlátszó képeknél)
+            <input type="color" id="opt-bg" value="#ffffff">
+          </label>
+        </div>
+      </div>
+      <div class="opt-section">
+        <h3>PDF</h3>
+        <div class="opt-grid">
+          <label>Kép-felbontás (PDF → kép)
+            <select id="opt-pdfscale">
+              <option value="1">1× — gyors</option>
+              <option value="2" selected>2× — ajánlott</option>
+              <option value="3">3× — nyomdai</option>
+            </select>
+          </label>
+          <label>Oldalak (pl. 1-3,5 — üresen: mind)
+            <input type="text" id="opt-pdfpages" inputmode="numeric" placeholder="összes oldal">
+          </label>
+        </div>
+      </div>
+      <div class="opt-section">
+        <h3>Hang és videó</h3>
+        <div class="opt-grid">
+          <label>Hang bitráta
+            <select id="opt-kbps">
+              <option value="128">128 kbps</option>
+              <option value="192" selected>192 kbps</option>
+              <option value="256">256 kbps</option>
+              <option value="320">320 kbps</option>
+            </select>
+          </label>
+          <label>GIF szélesség / képkocka
+            <span class="opt-inline">
+              <input type="number" id="opt-gifwidth" min="120" max="1280" step="10" value="480"> px ·
+              <input type="number" id="opt-giffps" min="4" max="30" step="1" value="10"> fps
+            </span>
+          </label>
+        </div>
+      </div>
+      <div class="opt-section">
+        <h3>Adat</h3>
+        <div class="opt-grid">
+          <label>CSV elválasztó (kimenet)
+            <select id="opt-delim">
+              <option value="auto" selected>vessző (,)</option>
+              <option value=";">pontosvessző (;)</option>
+              <option value="tab">tabulátor</option>
+            </select>
+          </label>
+        </div>
+      </div>
     </div>
   </details>
 
@@ -96,7 +138,7 @@
       <h2>Fájlok</h2>
       <div class="list-actions">
         <button class="btn btn-primary" id="convert-all" type="button">Összes konvertálása</button>
-        <button class="btn" id="zip-all" type="button" hidden>Minden eredmény letöltése (ZIP)</button>
+        <button class="btn" id="zip-all" type="button" hidden>Minden eredmény (ZIP)</button>
         <button class="btn btn-ghost" id="clear-all" type="button">Lista törlése</button>
       </div>
     </div>
@@ -104,21 +146,24 @@
   </section>
 
   <section id="tools" hidden>
-    <h2>Több-fájlos eszközök</h2>
+    <h2>Eszközök több fájlhoz</h2>
     <div class="tool-grid">
       <button class="tool-card" id="tool-imgpdf" type="button">
-        <span class="tool-icon" aria-hidden="true">🖼️→📄</span>
+        <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg></span>
         <span class="tool-name">Képek → egy PDF</span>
+        <span class="tool-desc">A listában lévő képek egyetlen többoldalas PDF-be kerülnek.</span>
         <span class="cnt">nincs kép</span>
       </button>
       <button class="tool-card" id="tool-mergepdf" type="button">
-        <span class="tool-icon" aria-hidden="true">📄+📄</span>
+        <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l5 5v9a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/></svg></span>
         <span class="tool-name">PDF-ek összefűzése</span>
+        <span class="tool-desc">Több PDF egyetlen dokumentummá, a lista sorrendjében.</span>
         <span class="cnt">legalább 2 PDF kell</span>
       </button>
       <button class="tool-card" id="tool-zipall" type="button">
-        <span class="tool-icon" aria-hidden="true">🗜️</span>
+        <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span>
         <span class="tool-name">Minden fájl → ZIP</span>
+        <span class="tool-desc">Az összes hozzáadott fájl egy tömörített archívumba.</span>
         <span class="cnt">0 fájl</span>
       </button>
     </div>
@@ -131,29 +176,29 @@
   <section class="formats">
     <h2>Mit tud?</h2>
     <div class="fmt-grid">
-      <div class="fmt-card"><h3>🖼️ Képek</h3>
-        <p>PNG · JPG · WebP · GIF · BMP · SVG · AVIF · HEIC (iPhone) · TIFF · ICO<br>
-        → PNG / JPG / WebP / AVIF* / BMP / ICO (favicon) / PDF, átméretezéssel, minőség-állítással,
-        EXIF-forgatással. Animált GIF-ből MP4/WebM videó is.</p></div>
-      <div class="fmt-card"><h3>📄 PDF</h3>
-        <p>PDF → képek oldalanként, szöveg kinyerése, oldalak szétbontása vagy kiemelése
-        (oldal-tartomány megadható); képekből PDF, több PDF összefűzése.</p></div>
-      <div class="fmt-card"><h3>📊 Adat &amp; táblázat</h3>
+      <div class="fmt-card cat-image"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span> Képek</h3>
+        <p>PNG · JPG · WebP · GIF · BMP · SVG · AVIF · HEIC · TIFF · ICO →
+        PNG / JPG / WebP / AVIF* / BMP / ICO / PDF — átméretezés, minőség, EXIF-forgatás.
+        Animált GIF-ből MP4/WebM videó is.</p></div>
+      <div class="fmt-card cat-pdf"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M16 13H8M16 17H8"/></svg></span> PDF</h3>
+        <p>Oldalak → képek, szöveg kinyerése, szétbontás vagy oldal-kiemelés
+        (tartomány megadható); képekből PDF, több PDF összefűzése.</p></div>
+      <div class="fmt-card cat-data"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span> Adat és táblázat</h3>
         <p>CSV ⇄ Excel (XLSX) ⇄ JSON ⇄ YAML, XML → JSON, Markdown → HTML,
-        HTML → Markdown/szöveg/CSV-táblázat, JSON formázás, Base64 kódolás/dekódolás.</p></div>
-      <div class="fmt-card"><h3>📝 Dokumentum &amp; e-könyv</h3>
-        <p>Word (DOCX) → HTML / Markdown / szöveg; EPUB e-könyv → szöveg / HTML —
+        HTML → Markdown / szöveg / CSV-táblázat, JSON formázás, Base64.</p></div>
+      <div class="fmt-card cat-doc"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span> Dokumentum és e-könyv</h3>
+        <p>Word (DOCX) → HTML / Markdown / szöveg; EPUB e-könyv → szöveg / HTML,
         fejezetek helyes sorrendben.</p></div>
-      <div class="fmt-card"><h3>🔤 Betűtípus</h3>
+      <div class="fmt-card cat-font"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span> Betűtípus</h3>
         <p>TTF / OTF → WOFF webfont, WOFF → TTF/OTF vissza, valamint kész
         CSS <code>@font-face</code> szabály base64-gyel.</p></div>
-      <div class="fmt-card"><h3>🎵🎬 Hang &amp; videó</h3>
+      <div class="fmt-card cat-video"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4"/></svg></span> Hang és videó</h3>
         <p>MP3 · WAV · OGG · FLAC · M4A, videóból MP4 / WebM / animált GIF / képkockák,
-        hang kinyerése videóból. Első használatkor a motor (~31 MB) letöltődik.</p></div>
-      <div class="fmt-card"><h3>🗜️ Archívum</h3>
+        hang kinyerése. Első használatkor a motor (~31 MB) letöltődik.</p></div>
+      <div class="fmt-card cat-archive"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span> Archívum</h3>
         <p>ZIP készítése és kicsomagolása, TAR / TAR.GZ / GZip kibontás,
         bármely fájl GZip-tömörítése, tartalomjegyzék.</p></div>
-      <div class="fmt-card"><h3>🔒 Adatvédelem &amp; offline</h3>
+      <div class="fmt-card"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.7 9a.6.6 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span> Adatvédelem és offline</h3>
         <p>Minden átalakítás a böngésződben fut — a fájlok nem hagyják el a gépedet.
         Az app telepíthető, és az első látogatás után offline is működik.</p></div>
     </div>
@@ -165,13 +210,15 @@
 
 <footer class="site-foot">
   <div class="wrap">
-    <p>Fájlkonverter — nyílt, kliensoldali eszköz. A fájljaid a gépeden maradnak.</p>
+    <p>Fájlkonverter — nyílt, kliensoldali eszköz. A fájljaid a gépeden maradnak. ·
+    <a href="https://github.com/TardosCode/fileconverter">GitHub</a></p>
   </div>
 </footer>
 
 <noscript><p class="noscript-warn">Ez az eszköz JavaScript nélkül nem működik — kérlek, engedélyezd.</p></noscript>
 
 <script src="js/util.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/detect.js"></script>
 <script src="js/libloader.js"></script>
 <script src="js/convert/image.js"></script>
