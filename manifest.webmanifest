@@ -1,0 +1,14 @@
+{
+  "name": "Fájlkonverter — minden fájl, egy helyen",
+  "short_name": "Fájlkonverter",
+  "description": "Kép, PDF, Excel/CSV/JSON, DOCX, EPUB, betűtípus, ZIP, hang és videó átalakítás — 100% a böngészőben, feltöltés nélkül.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2e2e2e",
+  "theme_color": "#2e2e2e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

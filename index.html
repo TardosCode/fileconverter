@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fájlkonverter — minden fájl, egy helyen, 100% böngészőben</title>
+  <meta name="description" content="Ingyenes online fájlkonverter: kép (PNG, JPG, WebP, HEIC, TIFF…), PDF, Excel/CSV/JSON, Word (DOCX), EPUB, betűtípus, ZIP/TAR/GZ, hang és videó átalakítás — minden a böngésződben fut, a fájlok nem kerülnek feltöltésre.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#2e2e2e">
+  <meta property="og:title" content="Fájlkonverter — minden fájl, egy helyen, 100% böngészőben">
+  <meta property="og:description" content="Kép, PDF, Excel/CSV/JSON, DOCX, EPUB, betűtípus, ZIP, hang és videó átalakítás feltöltés nélkül — a fájljaid a gépeden maradnak.">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23cc1f1f'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%87%84%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">⇄</span> Fájlkonverter</span>
+    <span class="privacy-badge" title="A fájlok nem hagyják el a gépedet">🔒 100% böngészőben — nincs feltöltés</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1>Minden fájl. Egy helyen.</h1>
+    <p class="lead">Kép, PDF, Excel/CSV/JSON, ZIP, hang és videó átalakítása — közvetlenül a
+    böngésződben. A fájljaid <strong>nem kerülnek feltöltésre sehova</strong>: minden a saját
+    gépeden történik.</p>
+  </section>
+
+  <section id="dropzone" class="dropzone" tabindex="0" role="button"
+           aria-label="Fájlok hozzáadása kattintással vagy húzd ide őket">
+    <div class="dz-icon" aria-hidden="true">📂</div>
+    <p class="dz-title">Húzd ide a fájlokat</p>
+    <p class="dz-sub">vagy <label class="dz-browse" for="file-input">tallózz a gépeden</label> —
+      akár többet, akár egész mappát. Képet a vágólapról is beilleszthetsz (Ctrl+V).</p>
+    <input type="file" id="file-input" multiple hidden>
+  </section>
+
+  <details class="options">
+    <summary>Beállítások</summary>
+    <div class="opt-grid">
+      <label>Kép-minőség (JPG/WebP/AVIF)
+        <span class="opt-inline"><input type="range" id="opt-quality" min="0.3" max="1" step="0.05" value="0.9">
+        <b id="opt-quality-val">90%</b></span>
+      </label>
+      <label>Kép átméretezése (leghosszabb oldal, px — üresen: eredeti)
+        <input type="number" id="opt-maxdim" min="16" max="20000" step="1" placeholder="pl. 1920">
+      </label>
+      <label>JPG háttérszín (átlátszó képeknél)
+        <input type="color" id="opt-bg" value="#ffffff">
+      </label>
+      <label>PDF → kép felbontás
+        <select id="opt-pdfscale">
+          <option value="1">1× (gyors)</option>
+          <option value="2" selected>2× (ajánlott)</option>
+          <option value="3">3× (nyomdai)</option>
+        </select>
+      </label>
+      <label>PDF oldalak (pl. 1-3,5 — üresen: mind)
+        <input type="text" id="opt-pdfpages" inputmode="numeric" placeholder="összes oldal">
+      </label>
+      <label>Hang bitráta
+        <select id="opt-kbps">
+          <option value="128">128 kbps</option>
+          <option value="192" selected>192 kbps</option>
+          <option value="256">256 kbps</option>
+          <option value="320">320 kbps</option>
+        </select>
+      </label>
+      <label>GIF szélesség / képkocka
+        <span class="opt-inline">
+          <input type="number" id="opt-gifwidth" min="120" max="1280" step="10" value="480"> px ·
+          <input type="number" id="opt-giffps" min="4" max="30" step="1" value="10"> fps
+        </span>
+      </label>
+      <label>CSV elválasztó (kimenet)
+        <select id="opt-delim">
+          <option value="auto" selected>vessző (,)</option>
+          <option value=";">pontosvessző (;)</option>
+          <option value="tab">tabulátor</option>
+        </select>
+      </label>
+    </div>
+  </details>
+
+  <section id="list-wrap" hidden>
+    <div class="list-head">
+      <h2>Fájlok</h2>
+      <div class="list-actions">
+        <button class="btn btn-primary" id="convert-all" type="button">Összes konvertálása</button>
+        <button class="btn" id="zip-all" type="button" hidden>Minden eredmény letöltése (ZIP)</button>
+        <button class="btn btn-ghost" id="clear-all" type="button">Lista törlése</button>
+      </div>
+    </div>
+    <ul id="file-list" class="file-list" aria-live="polite"></ul>
+  </section>
+
+  <section id="tools" hidden>
+    <h2>Több-fájlos eszközök</h2>
+    <div class="tool-grid">
+      <button class="tool-card" id="tool-imgpdf" type="button">
+        <span class="tool-icon" aria-hidden="true">🖼️→📄</span>
+        <span class="tool-name">Képek → egy PDF</span>
+        <span class="cnt">nincs kép</span>
+      </button>
+      <button class="tool-card" id="tool-mergepdf" type="button">
+        <span class="tool-icon" aria-hidden="true">📄+📄</span>
+        <span class="tool-name">PDF-ek összefűzése</span>
+        <span class="cnt">legalább 2 PDF kell</span>
+      </button>
+      <button class="tool-card" id="tool-zipall" type="button">
+        <span class="tool-icon" aria-hidden="true">🗜️</span>
+        <span class="tool-name">Minden fájl → ZIP</span>
+        <span class="cnt">0 fájl</span>
+      </button>
+    </div>
+    <div id="tool-out-wrap" hidden>
+      <h3>Eszköz-eredmények</h3>
+      <div id="tool-outputs"></div>
+    </div>
+  </section>
+
+  <section class="formats">
+    <h2>Mit tud?</h2>
+    <div class="fmt-grid">
+      <div class="fmt-card"><h3>🖼️ Képek</h3>
+        <p>PNG · JPG · WebP · GIF · BMP · SVG · AVIF · HEIC (iPhone) · TIFF · ICO<br>
+        → PNG / JPG / WebP / AVIF* / BMP / ICO (favicon) / PDF, átméretezéssel, minőség-állítással,
+        EXIF-forgatással. Animált GIF-ből MP4/WebM videó is.</p></div>
+      <div class="fmt-card"><h3>📄 PDF</h3>
+        <p>PDF → képek oldalanként, szöveg kinyerése, oldalak szétbontása vagy kiemelése
+        (oldal-tartomány megadható); képekből PDF, több PDF összefűzése.</p></div>
+      <div class="fmt-card"><h3>📊 Adat &amp; táblázat</h3>
+        <p>CSV ⇄ Excel (XLSX) ⇄ JSON ⇄ YAML, XML → JSON, Markdown → HTML,
+        HTML → Markdown/szöveg/CSV-táblázat, JSON formázás, Base64 kódolás/dekódolás.</p></div>
+      <div class="fmt-card"><h3>📝 Dokumentum &amp; e-könyv</h3>
+        <p>Word (DOCX) → HTML / Markdown / szöveg; EPUB e-könyv → szöveg / HTML —
+        fejezetek helyes sorrendben.</p></div>
+      <div class="fmt-card"><h3>🔤 Betűtípus</h3>
+        <p>TTF / OTF → WOFF webfont, WOFF → TTF/OTF vissza, valamint kész
+        CSS <code>@font-face</code> szabály base64-gyel.</p></div>
+      <div class="fmt-card"><h3>🎵🎬 Hang &amp; videó</h3>
+        <p>MP3 · WAV · OGG · FLAC · M4A, videóból MP4 / WebM / animált GIF / képkockák,
+        hang kinyerése videóból. Első használatkor a motor (~31 MB) letöltődik.</p></div>
+      <div class="fmt-card"><h3>🗜️ Archívum</h3>
+        <p>ZIP készítése és kicsomagolása, TAR / TAR.GZ / GZip kibontás,
+        bármely fájl GZip-tömörítése, tartalomjegyzék.</p></div>
+      <div class="fmt-card"><h3>🔒 Adatvédelem &amp; offline</h3>
+        <p>Minden átalakítás a böngésződben fut — a fájlok nem hagyják el a gépedet.
+        Az app telepíthető, és az első látogatás után offline is működik.</p></div>
+    </div>
+    <p class="fmt-note">* AVIF-be kódolni jelenleg Chrome/Edge alatt lehet. WOFF2-kibontás (Brotli) nem
+    támogatott. A videó-átalakítás a gép teljesítményétől függően hosszabb ideig tarthat.</p>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p>Fájlkonverter — nyílt, kliensoldali eszköz. A fájljaid a gépeden maradnak.</p>
+  </div>
+</footer>
+
+<noscript><p class="noscript-warn">Ez az eszköz JavaScript nélkül nem működik — kérlek, engedélyezd.</p></noscript>
+
+<script src="js/util.js"></script>
+<script src="js/detect.js"></script>
+<script src="js/libloader.js"></script>
+<script src="js/convert/image.js"></script>
+<script src="js/convert/data.js"></script>
+<script src="js/convert/pdf.js"></script>
+<script src="js/convert/archive.js"></script>
+<script src="js/convert/media.js"></script>
+<script src="js/convert/font.js"></script>
+<script src="js/convert/ebook.js"></script>
+<script src="js/convert/doc.js"></script>
+<script src="js/registry.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
