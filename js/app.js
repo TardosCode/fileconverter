@@ -36,7 +36,13 @@
       audioKbps: parseInt($('#opt-kbps').value, 10),
       gifFps: parseInt($('#opt-giffps').value, 10) || 10,
       gifWidth: parseInt($('#opt-gifwidth').value, 10) || 480,
-      csvDelim: $('#opt-delim').value === 'tab' ? '\t' : $('#opt-delim').value
+      csvDelim: $('#opt-delim').value === 'tab' ? '\t' : $('#opt-delim').value,
+      rotate: parseInt($('#opt-rotate').value, 10) || 0,
+      flip: $('#opt-flip').checked,
+      targetKB: parseInt($('#opt-targetkb').value, 10) || 0,
+      trimStart: $('#opt-trimstart').value,
+      trimEnd: $('#opt-trimend').value,
+      vHeight: $('#opt-vheight').value
     };
   }
 
@@ -117,6 +123,7 @@
 
     li.innerHTML =
       '<div class="row-main">' +
+        '<span class="drag-handle" draggable="true" title="Sorrend módosítása húzással">' + KV.icon('grip', 16) + '</span>' +
         (entry.thumb
           ? '<img class="fthumb" src="' + entry.thumb + '" alt="" loading="lazy">'
           : categoryTile(entry.info && entry.info.category)) +
@@ -143,6 +150,23 @@
       li.remove();
       refreshChrome();
     });
+    const handle = li.querySelector('.drag-handle');
+    handle.addEventListener('dragstart', function (e) {
+      li.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', entry.id);
+      if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(li, 20, 20);
+    });
+    handle.addEventListener('dragend', function () {
+      li.classList.remove('dragging');
+      syncOrder();
+    });
+  }
+
+  /* keep state.entries in the same order as the DOM after a drag */
+  function syncOrder() {
+    const order = Array.prototype.map.call(els.list.children, function (li) { return li.id; });
+    state.entries.sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); });
   }
 
   function refreshChrome() {
@@ -158,6 +182,8 @@
     $('#tool-mergepdf').disabled = pdfs < 2;
     $('#tool-mergepdf .cnt').textContent = pdfs ? pdfs + ' PDF' : 'legalább 2 PDF kell';
     $('#tool-zipall').disabled = n < 1;
+    $('#tool-favicon').disabled = imgs < 1;
+    $('#tool-favicon .cnt').textContent = imgs ? 'a lista első képéből' : 'nincs kép';
     $('#tool-zipall .cnt').textContent = n + ' fájl';
   }
 
@@ -293,6 +319,111 @@
   $('#tool-zipall').addEventListener('click', function () {
     const files = state.entries.map(function (e) { return e.file; });
     runTool(this, 'Minden fájl → ZIP', function () { return KV.archive.pack(files, 'csomag.zip'); });
+  });
+
+  $('#tool-favicon').addEventListener('click', function () {
+    const img = state.entries.find(function (e) { return e.info && e.info.category === 'image' && e.info.format !== 'tiff'; }) ||
+                state.entries.find(function (e) { return e.info && e.info.category === 'image'; });
+    if (!img) return;
+    runTool(this, 'Favicon-csomag (' + img.file.name + ')', function () {
+      return KV.img.faviconPack(img);
+    });
+  });
+
+  /* ---------- QR generator ---------- */
+
+  async function makeQr() {
+    const text = $('#qr-text').value.trim();
+    const out = $('#qr-out');
+    if (!text) { $('#qr-text').focus(); return; }
+    const btn = $('#qr-make');
+    btn.disabled = true;
+    try {
+      await KV.need('qrcode');
+      if (window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs['UTF-8']) {
+        window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8'];
+      }
+      const qr = window.qrcode(0, 'M');
+      qr.addData(text, 'Byte');
+      qr.make();
+      const count = qr.getModuleCount();
+      const size = parseInt($('#qr-size').value, 10) || 512;
+      const cell = Math.max(2, Math.floor(size / (count + 8)));
+      const dim = (count + 8) * cell;
+      const canvas = document.createElement('canvas');
+      canvas.width = dim; canvas.height = dim;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = '#000';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + 4) * cell, (r + 4) * cell, cell, cell);
+        }
+      }
+      const png = await KV.canvasToBlob(canvas, 'image/png');
+      const svg = qr.createSvgTag({ cellSize: 8, margin: 32, scalable: true });
+      const outputs = [
+        { name: 'qr-kod.png', blob: png, url: URL.createObjectURL(png) },
+        { name: 'qr-kod.svg', blob: new Blob([svg], { type: 'image/svg+xml' }), url: null }
+      ];
+      outputs[1].url = URL.createObjectURL(outputs[1].blob);
+      out.innerHTML = outputs.map(function (o) {
+        return '<a class="out-chip" href="' + o.url + '" download="' + o.name + '">' +
+          KV.icon('download', 14) + '<span class="chip-name">' + o.name + '</span>' +
+          '<span class="chip-size">(' + KV.fmtBytes(o.blob.size) + ')</span></a>';
+      }).join('') + '<img class="qr-preview" alt="QR-kód előnézet" src="' + outputs[0].url + '">';
+    } catch (e) {
+      console.error(e);
+      out.innerHTML = '<span class="st st-err">' + KV.escapeHtml(e && e.message ? e.message : 'Hiba') + '</span>';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $('#qr-make').addEventListener('click', makeQr);
+  $('#qr-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') makeQr(); });
+
+  /* ---------- list drag-reordering ---------- */
+
+  els.list.addEventListener('dragover', function (e) {
+    const dragging = els.list.querySelector('.file-row.dragging');
+    if (!dragging) return;
+    e.preventDefault();
+    const rows = Array.prototype.filter.call(els.list.children, function (li) { return li !== dragging; });
+    const after = rows.find(function (li) {
+      const r = li.getBoundingClientRect();
+      return e.clientY <= r.top + r.height / 2;
+    });
+    if (after) els.list.insertBefore(dragging, after);
+    else els.list.appendChild(dragging);
+  });
+  els.list.addEventListener('drop', function (e) {
+    if (els.list.querySelector('.file-row.dragging')) { e.preventDefault(); syncOrder(); }
+  });
+
+  /* ---------- theme toggle (auto → light → dark) ---------- */
+
+  const THEME_ORDER = ['auto', 'light', 'dark'];
+  const THEME_META = {
+    auto: { icon: 'monitor', label: 'Téma: automatikus (rendszer)' },
+    light: { icon: 'sun', label: 'Téma: világos' },
+    dark: { icon: 'moon', label: 'Téma: sötét' }
+  };
+  function applyTheme(mode) {
+    if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode;
+    else delete document.documentElement.dataset.theme;
+    const btn = $('#theme-toggle');
+    btn.innerHTML = KV.icon(THEME_META[mode].icon, 16);
+    btn.title = THEME_META[mode].label + ' — kattints a váltáshoz';
+    btn.setAttribute('aria-label', btn.title);
+  }
+  let themeMode = 'auto';
+  try { themeMode = localStorage.getItem('kv-theme') || 'auto'; } catch (e) { /* ignore */ }
+  if (THEME_ORDER.indexOf(themeMode) < 0) themeMode = 'auto';
+  applyTheme(themeMode);
+  $('#theme-toggle').addEventListener('click', function () {
+    themeMode = THEME_ORDER[(THEME_ORDER.indexOf(themeMode) + 1) % THEME_ORDER.length];
+    try { localStorage.setItem('kv-theme', themeMode); } catch (e) { /* ignore */ }
+    applyTheme(themeMode);
   });
 
   /* ---------- dropzone + input + paste ---------- */

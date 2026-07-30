@@ -9,6 +9,7 @@
     pdf: 'PDF dokumentum',
     csv: 'CSV táblázat', tsv: 'TSV táblázat', json: 'JSON adat', yaml: 'YAML adat',
     xml: 'XML adat', md: 'Markdown szöveg', html: 'HTML dokumentum', txt: 'Szöveges fájl',
+    vcf: 'vCard névjegyek', ics: 'iCalendar naptár',
     xlsx: 'Excel táblázat (XLSX)', xls: 'Excel táblázat (XLS)', ods: 'ODS táblázat',
     zip: 'ZIP archívum', gz: 'GZip tömörített fájl', tgz: 'TAR.GZ archívum', tar: 'TAR archívum',
     docx: 'Word dokumentum (DOCX)', epub: 'EPUB e-könyv',
@@ -103,6 +104,7 @@
 
   const TEXT_BY_EXT = {
     csv: 'csv', tsv: 'tsv', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml',
+    vcf: 'vcf', vcard: 'vcf', ics: 'ics', ical: 'ics',
     md: 'md', markdown: 'md', html: 'html', htm: 'html', txt: 'txt', log: 'txt',
     svg: 'svg', b64: 'txt'
   };
@@ -114,6 +116,8 @@
       return { category: 'data', format: f };
     }
     const t = text.trimStart().toLowerCase();
+    if (t.startsWith('begin:vcard')) return { category: 'data', format: 'vcf' };
+    if (t.startsWith('begin:vcalendar')) return { category: 'data', format: 'ics' };
     if (t.indexOf('<svg') >= 0 && t.indexOf('<svg') < 500) return { category: 'image', format: 'svg' };
     if (t.startsWith('<!doctype html') || t.startsWith('<html')) return { category: 'data', format: 'html' };
     if (t.startsWith('<?xml') || t.startsWith('<')) return { category: 'data', format: 'xml' };

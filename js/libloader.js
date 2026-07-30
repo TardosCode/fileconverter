@@ -14,6 +14,8 @@
     heic2any: { src: 'vendor/heic2any.min.js',  global: 'heic2any' },
     utif:     { src: 'vendor/utif.min.js',      global: 'UTIF' },
     mammoth:  { src: 'vendor/mammoth.min.js',   global: 'mammoth' },
+    qrcode:   { src: 'vendor/qrcode.min.js',    global: 'qrcode' },
+    fontkit:  { src: 'vendor/fontkit.umd.min.js', global: 'fontkit' },
     ffmpeg:   { src: 'vendor/ffmpeg.js',        global: 'FFmpegWASM' }
   };
 

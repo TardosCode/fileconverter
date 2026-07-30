@@ -10,11 +10,13 @@ Nincs build-lépés és nincs framework: a repó tartalma pontosan az, amit a b�
 
 | Terület | Bemenet | Kimenet |
 |---|---|---|
-| **Kép** | PNG, JPG, WebP, GIF, BMP, SVG, AVIF, HEIC (iPhone), TIFF, ICO | PNG, JPG, WebP, AVIF¹, BMP, ICO (favicon), PDF — átméretezés + minőség-állítás + EXIF-forgatás |
+| **Kép** | PNG, JPG, WebP, GIF, BMP, SVG, AVIF, HEIC (iPhone), TIFF, ICO | PNG, JPG, WebP, AVIF¹, BMP, többméretű ICO, PDF — átméretezés, minőség, **cél-fájlméret (KB)**, forgatás/tükrözés, EXIF |
 | **Animált GIF** | GIF | MP4 / WebM videó (töredék fájlméret) |
 | **PDF** | PDF | képek oldalanként (PNG/JPG), szöveg (.txt), oldalak külön PDF-be (ZIP), kijelölt oldalak új PDF-be — **oldal-tartomány** megadható (pl. `1-3,5`) |
 | **PDF-eszközök** | több kép / több PDF | képek → egy PDF, PDF-ek összefűzése |
-| **Adat** | CSV, TSV, JSON, YAML, XML, XLSX/XLS/ODS, Markdown, HTML | CSV ⇄ XLSX ⇄ JSON ⇄ YAML, XML → JSON, MD → HTML, HTML → MD/szöveg, HTML-táblázatok → CSV, JSON formázás/minimalizálás |
+| **Adat** | CSV, TSV, JSON, YAML, XML, XLSX/XLS/ODS, Markdown, HTML | CSV ⇄ XLSX ⇄ JSON ⇄ YAML ⇄ XML, MD → HTML, HTML → MD/szöveg, HTML-táblázatok → CSV, **Markdown-táblázat**, **SQL INSERT**, JSON formázás |
+| **Névjegy / naptár** | vCard (VCF), iCalendar (ICS) | CSV, Excel (XLSX), JSON, Markdown-táblázat |
+| **Szöveg** | TXT, Markdown | **PDF** (beágyazott Unicode-betűtípussal, magyar ékezetekkel), **Word (.doc)** |
 | **Dokumentum** | Word DOCX | HTML, Markdown, sima szöveg (mammoth.js) |
 | **E-könyv** | EPUB | sima szöveg, egyoldalas HTML (fejezetek spine-sorrendben) |
 | **Betűtípus** | TTF, OTF, WOFF | TTF/OTF → WOFF, WOFF → TTF/OTF, CSS `@font-face` base64 data-URI-val (saját sfnt/WOFF konténer-kód) |
@@ -22,12 +24,15 @@ Nincs build-lépés és nincs framework: a repó tartalma pontosan az, amit a b�
 | **Videó** | MP4, WebM, MOV, AVI, MKV, MPEG, 3GP | MP4 (H.264), WebM, animált GIF, képkockák (ZIP), hang kinyerése (MP3/WAV) |
 | **Archívum** | ZIP, TAR, TAR.GZ/TGZ, GZ + bármilyen fájl | ZIP készítés/kicsomagolás, TAR/GZ kibontás, bármely fájl → GZip, tartalomjegyzék |
 | **Egyéb** | bármilyen fájl | Base64 / data-URI kódolás és dekódolás |
+| **Eszközök** | — | képek → egy PDF, PDF-összefűzés, ZIP-be csomagolás, **favicon-csomag** (ICO + PNG-készlet + HTML-kód), **QR-kód készítő** (PNG + SVG) |
 
 ¹ AVIF-kódolást jelenleg a Chrome/Edge támogat; a gomb csak ott jelenik meg.
 A WOFF2 Brotli-tömörítést használ, azt böngészőből nem tudjuk kibontani.
 
-**UI:** drag&drop (egész mappákkal), kép-előnézetek, több fájl egyszerre, vágólap-beillesztés
-(Ctrl+V), „minden eredmény letöltése ZIP-ben”, magyar felület, sötét téma.
+**UI:** drag&drop (egész mappákkal), kép-előnézetek, **sorrend-átrendezés húzással**
+(a PDF-összefűzéshez), vágólap-beillesztés (Ctrl+V), „minden eredmény ZIP-ben”,
+sötét + világos téma **kézi kapcsolóval**, magyar felület. Hang/videó: **vágás**
+(kezdet/vég) és felbontás-választó.
 
 ## Architektúra
 
@@ -57,7 +62,8 @@ A WOFF2 Brotli-tömörítést használ, azt böngészőből nem tudjuk kibontani
 
 Vendorolt könyvtárak: fflate 0.8.2, js-yaml 4.1.0, marked 12, turndown 7.2,
 SheetJS (xlsx) 0.18.5, pdf-lib 1.17.1, pdf.js 3.11.174, heic2any 0.0.4, UTIF 3.1,
-mammoth 1.8, @ffmpeg/ffmpeg 0.12.10 (wrapper). Mindegyik **lustán** töltődik be,
+mammoth 1.8, qrcode-generator 1.4, @pdf-lib/fontkit 1.1 + Inter TTF (a PDF-hez),
+@ffmpeg/ffmpeg 0.12.10 (wrapper). Mindegyik **lustán** töltődik be,
 csak amikor egy konverziónak tényleg kell. A fájltípus-felismerés magic byte-ok
 alapján megy, a kiterjesztés csak megerősítés.
 
@@ -89,7 +95,7 @@ python -m http.server 8080
 
 ## Tesztek
 
-`tests/` — Playwright-alapú smoke-tesztek headless Chromiumhoz (56 db), a valós felületet
+`tests/` — Playwright-alapú smoke-tesztek headless Chromiumhoz (75 db), a valós felületet
 vezérlik; a fixture-fájlokat maguk generálják. Részletek: [`tests/README.md`](tests/README.md).
 
 ## Korlátok

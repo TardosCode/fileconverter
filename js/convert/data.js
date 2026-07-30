@@ -184,9 +184,172 @@
     return htmlDoc(title, out);
   }
 
+  /* ---------------- vCard (VCF) / iCalendar (ICS) ---------------- */
+
+  function unfoldLines(text) {
+    /* RFC 5545/6350 folding: a line starting with space/tab continues the previous one */
+    return text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  }
+
+  function propOf(line) {
+    const i = line.indexOf(':');
+    if (i < 0) return null;
+    const left = line.slice(0, i).split(';');
+    return { name: left[0].toUpperCase(), params: left.slice(1), value: line.slice(i + 1) };
+  }
+
+  function unescapeText(v) {
+    return v.replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\;/g, ';').replace(/\\\\/g, '\\');
+  }
+
+  function vcfToRows(text) {
+    const rows = [['nev', 'telefon', 'email', 'ceg', 'beosztas', 'cim', 'szuletesnap', 'weboldal', 'megjegyzes']];
+    let card = null;
+    unfoldLines(text).forEach(function (line) {
+      const prop = propOf(line.trim());
+      if (!prop) return;
+      if (prop.name === 'BEGIN' && prop.value.toUpperCase() === 'VCARD') {
+        card = { tel: [], email: [] };
+      } else if (prop.name === 'END' && card) {
+        rows.push([card.fn || '', card.tel.join('; '), card.email.join('; '), card.org || '',
+                   card.title || '', card.adr || '', card.bday || '', card.url || '', card.note || '']);
+        card = null;
+      } else if (card) {
+        const v = unescapeText(prop.value).trim();
+        if (prop.name === 'FN') card.fn = v;
+        else if (prop.name === 'N' && !card.fn) card.fn = v.split(';').filter(Boolean).reverse().join(' ');
+        else if (prop.name === 'TEL' && v) card.tel.push(v);
+        else if (prop.name === 'EMAIL' && v) card.email.push(v);
+        else if (prop.name === 'ORG') card.org = v.split(';')[0];
+        else if (prop.name === 'TITLE') card.title = v;
+        else if (prop.name === 'ADR' && !card.adr) card.adr = v.split(';').filter(Boolean).join(', ');
+        else if (prop.name === 'BDAY') card.bday = v;
+        else if (prop.name === 'URL' && !card.url) card.url = v;
+        else if (prop.name === 'NOTE') card.note = v.replace(/\n/g, ' ');
+      }
+    });
+    if (rows.length < 2) throw new Error('A fájlban nem található vCard névjegy.');
+    return rows;
+  }
+
+  function icsDate(v) {
+    let m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] + (m[7] ? ' UTC' : '');
+    m = v.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    return v;
+  }
+
+  function icsToRows(text) {
+    const rows = [['targy', 'kezdet', 'vege', 'helyszin', 'leiras', 'ismetlodes']];
+    let ev = null;
+    unfoldLines(text).forEach(function (line) {
+      const prop = propOf(line.trim());
+      if (!prop) return;
+      if (prop.name === 'BEGIN' && prop.value.toUpperCase() === 'VEVENT') ev = {};
+      else if (prop.name === 'END' && prop.value.toUpperCase() === 'VEVENT' && ev) {
+        rows.push([ev.summary || '', ev.start || '', ev.end || '', ev.loc || '', ev.desc || '', ev.rrule || '']);
+        ev = null;
+      } else if (ev) {
+        const v = unescapeText(prop.value).trim();
+        if (prop.name === 'SUMMARY') ev.summary = v;
+        else if (prop.name === 'DTSTART') ev.start = icsDate(v);
+        else if (prop.name === 'DTEND') ev.end = icsDate(v);
+        else if (prop.name === 'LOCATION') ev.loc = v;
+        else if (prop.name === 'DESCRIPTION') ev.desc = v.replace(/\n/g, ' ');
+        else if (prop.name === 'RRULE') ev.rrule = v;
+      }
+    });
+    if (rows.length < 2) throw new Error('A fájlban nem található naptáresemény (VEVENT).');
+    return rows;
+  }
+
+  /* ---------------- rows → Markdown table / SQL ---------------- */
+
+  function rowsToMarkdown(rows) {
+    if (!rows.length) return '';
+    const esc = function (c) { return String(c == null ? '' : c).replace(/\|/g, '\\|').replace(/\n/g, ' '); };
+    const head = rows[0].map(esc);
+    let out = '| ' + head.join(' | ') + ' |\n| ' + head.map(function () { return '---'; }).join(' | ') + ' |\n';
+    rows.slice(1).forEach(function (r) {
+      out += '| ' + head.map(function (_, i) { return esc(r[i]); }).join(' | ') + ' |\n';
+    });
+    return out;
+  }
+
+  function rowsToSql(rows, tableName) {
+    if (rows.length < 2) throw new Error('Az SQL-hez fejléc + legalább egy adatsor kell.');
+    const ident = function (n, i) {
+      const clean = String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/\W+/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
+      return clean || ('oszlop_' + (i + 1));
+    };
+    const table = ident(tableName, 0) || 'adatok';
+    const cols = rows[0].map(ident);
+    const lit = function (v) {
+      const s = String(v == null ? '' : v);
+      if (s === '') return 'NULL';
+      if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(s) && s.length < 16) return s;
+      return "'" + s.replace(/'/g, "''") + "'";
+    };
+    let out = '-- Generalta: Fajlkonverter\n' +
+      'CREATE TABLE IF NOT EXISTS ' + table + ' (\n  ' +
+      cols.map(function (c) { return c + ' TEXT'; }).join(',\n  ') + '\n);\n\n';
+    rows.slice(1).forEach(function (r) {
+      out += 'INSERT INTO ' + table + ' (' + cols.join(', ') + ') VALUES (' +
+        cols.map(function (_, i) { return lit(r[i]); }).join(', ') + ');\n';
+    });
+    return out;
+  }
+
+  /* ---------------- JSON → XML ---------------- */
+
+  function xmlName(k) {
+    let n = String(k).replace(/^@/, '').replace(/[^\w.-]/g, '_');
+    if (!/^[A-Za-z_]/.test(n)) n = '_' + n;
+    return n;
+  }
+
+  function jsonToXmlNode(key, value, indent) {
+    const pad = '  '.repeat(indent);
+    const tag = xmlName(key);
+    if (value == null) return pad + '<' + tag + '/>';
+    if (Array.isArray(value)) {
+      return value.map(function (v) { return jsonToXmlNode(key, v, indent); }).join('\n');
+    }
+    if (typeof value === 'object') {
+      const attrs = [];
+      const children = [];
+      Object.keys(value).forEach(function (k) {
+        if (k.charAt(0) === '@' && typeof value[k] !== 'object') {
+          attrs.push(' ' + xmlName(k) + '="' + KV.escapeHtml(String(value[k])) + '"');
+        } else if (k === '#text') {
+          children.push(pad + '  ' + KV.escapeHtml(String(value[k])));
+        } else {
+          children.push(jsonToXmlNode(k, value[k], indent + 1));
+        }
+      });
+      if (!children.length) return pad + '<' + tag + attrs.join('') + '/>';
+      return pad + '<' + tag + attrs.join('') + '>\n' + children.join('\n') + '\n' + pad + '</' + tag + '>';
+    }
+    return pad + '<' + tag + '>' + KV.escapeHtml(String(value)) + '</' + tag + '>';
+  }
+
+  function jsonToXml(data) {
+    let root = 'gyoker', value = data;
+    if (data && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length === 1) {
+      root = Object.keys(data)[0];
+      value = data[root];
+    }
+    if (Array.isArray(value)) value = { elem: value };
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + jsonToXmlNode(root, value, 0) + '\n';
+  }
+
   /* ---------------- table sources (csv/tsv/json/yaml/xlsx) → rows ---------------- */
 
   async function sourceRows(file, format, opts) {
+    if (format === 'vcf') return vcfToRows(await KV.readText(file));
+    if (format === 'ics') return icsToRows(await KV.readText(file));
     if (format === 'csv' || format === 'tsv') {
       const text = await KV.readText(file);
       return KV.data.parseCSV(text, format === 'tsv' ? '\t' : null).rows;
@@ -399,6 +562,57 @@
           return { name: base + '-tabla' + (i + 1) + '.csv', u8: new TextEncoder().encode('\uFEFF' + KV.data.toCSV(toRows(t), outDelim)) };
         });
         return [{ name: base + '-tablak.zip', blob: await zipOf(files) }];
+      }
+
+      case 'md-table': {
+        const rows = await sourceRows(file, format, opts);
+        return [{ name: base + '.md', blob: KV.textBlob(rowsToMarkdown(rows), 'text/markdown') }];
+      }
+
+      case 'sql': {
+        const rows = await sourceRows(file, format, opts);
+        return [{ name: base + '.sql', blob: KV.textBlob(rowsToSql(rows, base), 'application/sql') }];
+      }
+
+      case 'xml-out': {
+        const data = format === 'json'
+          ? JSON.parse(await KV.readText(file))
+          : KV.data.rowsToObjects(await sourceRows(file, format, opts));
+        return [{ name: base + '.xml', blob: KV.textBlob(jsonToXml(data), 'text/xml') }];
+      }
+
+      case 'doc-word': {
+        /* HTML saved as .doc — Word and LibreOffice open it natively */
+        let inner;
+        if (format === 'md') {
+          await KV.need('marked');
+          inner = window.marked.parse(await KV.readText(file));
+        } else {
+          const dom = new DOMParser().parseFromString(await KV.readText(file), 'text/html');
+          dom.querySelectorAll('script,style').forEach(function (el) { el.remove(); });
+          inner = dom.body ? dom.body.innerHTML : '';
+        }
+        const doc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+          'xmlns:w="urn:schemas-microsoft-com:office:word" lang="hu">' +
+          '<head><meta charset="utf-8"><title>' + KV.escapeHtml(base) + '</title>' +
+          '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->' +
+          '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}' +
+          'table{border-collapse:collapse}td,th{border:1pt solid #999;padding:3pt 6pt}</style>' +
+          '</head><body>' + inner + '</body></html>';
+        return [{ name: base + '.doc', blob: new Blob(['﻿', doc], { type: 'application/msword' }) }];
+      }
+
+      case 'pdf-doc': {
+        /* plain-text PDF with an embedded Unicode font */
+        let text;
+        if (format === 'md') {
+          await KV.need('marked');
+          const dom = new DOMParser().parseFromString(window.marked.parse(await KV.readText(file)), 'text/html');
+          text = dom.body ? (dom.body.innerText || dom.body.textContent || '') : '';
+        } else {
+          text = await KV.readText(file);
+        }
+        return KV.pdf.fromText(text, base);
       }
 
       case 'from-b64': {

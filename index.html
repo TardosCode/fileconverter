@@ -17,6 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="css/app.css">
+  <script>try{var t=localStorage.getItem('kv-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 
@@ -31,9 +32,12 @@
       </span>
       Fájlkonverter
     </span>
+    <span class="head-right">
+    <button class="theme-toggle" id="theme-toggle" type="button" title="Téma váltása" aria-label="Téma váltása"></button>
     <span class="privacy-badge" title="A fájlok nem hagyják el a gépedet">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a.6.6 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
       Nincs feltöltés — minden a gépeden fut
+    </span>
     </span>
   </div>
 </header>
@@ -82,6 +86,20 @@
           <label>JPG háttérszín (átlátszó képeknél)
             <input type="color" id="opt-bg" value="#ffffff">
           </label>
+          <label>Forgatás
+            <span class="opt-inline">
+              <select id="opt-rotate">
+                <option value="0" selected>nincs</option>
+                <option value="90">90° jobbra</option>
+                <option value="180">180°</option>
+                <option value="270">90° balra</option>
+              </select>
+              <label class="opt-check"><input type="checkbox" id="opt-flip"> tükrözés</label>
+            </span>
+          </label>
+          <label>Cél-fájlméret (KB, JPG/WebP — üresen: minőség szerint)
+            <input type="number" id="opt-targetkb" min="5" max="51200" step="5" placeholder="pl. 200">
+          </label>
         </div>
       </div>
       <div class="opt-section">
@@ -115,6 +133,21 @@
               <input type="number" id="opt-gifwidth" min="120" max="1280" step="10" value="480"> px ·
               <input type="number" id="opt-giffps" min="4" max="30" step="1" value="10"> fps
             </span>
+          </label>
+          <label>Vágás — kezdet / vég (mp vagy p:mp, üresen: teljes)
+            <span class="opt-inline">
+              <input type="text" id="opt-trimstart" inputmode="numeric" placeholder="pl. 0:10" style="width:6.5em">
+              –
+              <input type="text" id="opt-trimend" inputmode="numeric" placeholder="pl. 1:30" style="width:6.5em">
+            </span>
+          </label>
+          <label>Videó-felbontás (magasság)
+            <select id="opt-vheight">
+              <option value="" selected>eredeti</option>
+              <option value="1080">1080p</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+            </select>
           </label>
         </div>
       </div>
@@ -166,11 +199,31 @@
         <span class="tool-desc">Az összes hozzáadott fájl egy tömörített archívumba.</span>
         <span class="cnt">0 fájl</span>
       </button>
+      <button class="tool-card" id="tool-favicon" type="button">
+        <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3 6.6 7 .9-5.2 4.8 1.4 7-6.2-3.6L5.8 21l1.4-7L2 9.5l7-.9Z"/></svg></span>
+        <span class="tool-name">Favicon-csomag</span>
+        <span class="tool-desc">Egy képből favicon.ico (16/32/48/256), PNG-készlet és HTML-kódrészlet, ZIP-ben.</span>
+        <span class="cnt">nincs kép</span>
+      </button>
     </div>
     <div id="tool-out-wrap" hidden>
       <h3>Eszköz-eredmények</h3>
       <div id="tool-outputs"></div>
     </div>
+  </section>
+
+  <section class="qr-sec">
+    <h2>QR-kód készítő</h2>
+    <div class="qr-box">
+      <input type="text" id="qr-text" placeholder="Szöveg vagy link (pl. https://szabitrans.hu)" maxlength="800" aria-label="QR-kód tartalma">
+      <select id="qr-size" aria-label="QR-kód mérete">
+        <option value="256">256 px</option>
+        <option value="512" selected>512 px</option>
+        <option value="1024">1024 px</option>
+      </select>
+      <button class="btn btn-primary" id="qr-make" type="button">QR-kód</button>
+    </div>
+    <div id="qr-out" class="row-outputs qr-out"></div>
   </section>
 
   <section class="formats">
@@ -185,10 +238,10 @@
         (tartomány megadható); képekből PDF, több PDF összefűzése.</p></div>
       <div class="fmt-card cat-data"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span> Adat és táblázat</h3>
         <p>CSV ⇄ Excel (XLSX) ⇄ JSON ⇄ YAML, XML → JSON, Markdown → HTML,
-        HTML → Markdown / szöveg / CSV-táblázat, JSON formázás, Base64.</p></div>
+        HTML → Markdown / szöveg / CSV-táblázat, Markdown-táblázat, SQL INSERT, vCard/iCalendar → táblázat, Base64.</p></div>
       <div class="fmt-card cat-doc"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span> Dokumentum és e-könyv</h3>
-        <p>Word (DOCX) → HTML / Markdown / szöveg; EPUB e-könyv → szöveg / HTML,
-        fejezetek helyes sorrendben.</p></div>
+        <p>Word (DOCX) → HTML / Markdown / szöveg; EPUB → szöveg / HTML;
+        szöveg és Markdown → PDF (magyar ékezetekkel) vagy Word (.doc).</p></div>
       <div class="fmt-card cat-font"><h3><span class="fico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span> Betűtípus</h3>
         <p>TTF / OTF → WOFF webfont, WOFF → TTF/OTF vissza, valamint kész
         CSS <code>@font-face</code> szabály base64-gyel.</p></div>

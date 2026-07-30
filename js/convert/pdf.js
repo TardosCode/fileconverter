@@ -126,6 +126,64 @@
     return [{ name: base + '-' + wanted.length + 'oldal.pdf', blob: new Blob([await out.save()], { type: 'application/pdf' }) }];
   };
 
+  /* ---------- text → PDF (embedded Unicode font, wraps + paginates) ---------- */
+
+  let fontBytes = null;
+  async function loadBodyFont() {
+    if (!fontBytes) {
+      const res = await fetch('vendor/Inter-Regular.ttf');
+      if (!res.ok) throw new Error('A PDF-hez szükséges betűtípus nem tölthető be (HTTP ' + res.status + ').');
+      fontBytes = new Uint8Array(await res.arrayBuffer());
+    }
+    return fontBytes;
+  }
+
+  KV.pdf.fromText = async function (text, baseName) {
+    await KV.need('pdflib', 'fontkit');
+    const doc = await window.PDFLib.PDFDocument.create();
+    doc.registerFontkit(window.fontkit);
+    const font = await doc.embedFont(await loadBodyFont(), { subset: true });
+
+    const A4 = [595.28, 841.89];
+    const margin = 56, size = 11, lineH = 16.5;
+    const maxW = A4[0] - margin * 2;
+
+    /* strip control chars pdf-lib cannot encode, keep tabs as spaces */
+    const clean = text.replace(/\t/g, '    ').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '');
+    const lines = [];
+    clean.split('\n').forEach(function (para) {
+      if (!para.trim()) { lines.push(''); return; }
+      let line = '';
+      para.split(/(\s+)/).forEach(function (word) {
+        if (!word) return;
+        const probe = line + word;
+        if (font.widthOfTextAtSize(probe, size) <= maxW) { line = probe; return; }
+        if (line.trim()) lines.push(line.replace(/\s+$/, ''));
+        /* hard-break words longer than a line */
+        let w = word.trimStart();
+        while (font.widthOfTextAtSize(w, size) > maxW) {
+          let cut = 1;
+          while (cut < w.length && font.widthOfTextAtSize(w.slice(0, cut + 1), size) <= maxW) cut++;
+          lines.push(w.slice(0, cut));
+          w = w.slice(cut);
+        }
+        line = w;
+      });
+      lines.push(line.replace(/\s+$/, ''));
+    });
+
+    const perPage = Math.floor((A4[1] - margin * 2) / lineH);
+    for (let i = 0; i < lines.length; i += perPage) {
+      const page = doc.addPage(A4);
+      lines.slice(i, i + perPage).forEach(function (ln, j) {
+        if (!ln) return;
+        page.drawText(ln, { x: margin, y: A4[1] - margin - lineH * (j + 1), size: size, font: font });
+      });
+    }
+    if (doc.getPageCount() === 0) doc.addPage(A4);
+    return [{ name: baseName + '.pdf', blob: new Blob([await doc.save()], { type: 'application/pdf' }) }];
+  };
+
   /* Multi-file tools ------------------------------------------------ */
 
   KV.pdf.merge = async function (files) {
@@ -146,8 +204,7 @@
     const out = await window.PDFLib.PDFDocument.create();
     let i = 0;
     for (const e of entries) {
-      let canvas = await KV.img.decode(e.file, e.info.format);
-      canvas = KV.img.resizeTo(canvas, opts.maxDim | 0);
+      const canvas = await KV.img.prepare(e.file, e.info.format, opts);
       const png = new Uint8Array(await (await KV.canvasToBlob(canvas, 'image/png')).arrayBuffer());
       const img = await out.embedPng(png);
       const wpt = canvas.width * 72 / 96, hpt = canvas.height * 72 / 96;

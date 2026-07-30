@@ -94,7 +94,7 @@
     return blobToCanvas(file);
   };
 
-  /* ---------- resize ---------- */
+  /* ---------- transform (rotate / flip / resize) ---------- */
 
   KV.img.resizeTo = function (canvas, maxDim) {
     if (!maxDim || (canvas.width <= maxDim && canvas.height <= maxDim)) return canvas;
@@ -107,6 +107,29 @@
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(canvas, 0, 0, out.width, out.height);
     return out;
+  };
+
+  function rotateFlip(canvas, deg, flip) {
+    deg = ((deg | 0) % 360 + 360) % 360;
+    if (!deg && !flip) return canvas;
+    const swap = deg === 90 || deg === 270;
+    const out = document.createElement('canvas');
+    out.width = swap ? canvas.height : canvas.width;
+    out.height = swap ? canvas.width : canvas.height;
+    const ctx = out.getContext('2d');
+    ctx.translate(out.width / 2, out.height / 2);
+    ctx.rotate(deg * Math.PI / 180);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+    return out;
+  }
+
+  /* decode → rotate/flip → resize, from the shared options */
+  KV.img.prepare = async function (file, format, opts) {
+    opts = opts || {};
+    let canvas = await KV.img.decode(file, format);
+    canvas = rotateFlip(canvas, opts.rotate | 0, !!opts.flip);
+    return KV.img.resizeTo(canvas, opts.maxDim | 0);
   };
 
   /* ---------- encoders ---------- */
@@ -153,9 +176,8 @@
     return new Blob([buf], { type: 'image/bmp' });
   }
 
-  async function encodeICO(canvas) {
-    /* Single-entry ICO with an embedded PNG (supported since Windows Vista). */
-    const dim = Math.min(256, Math.max(canvas.width, canvas.height));
+  KV.img.squareAt = async function (canvas, dim) {
+    /* letterboxed square PNG at the given size */
     const sq = document.createElement('canvas');
     sq.width = dim; sq.height = dim;
     const ctx = sq.getContext('2d');
@@ -164,19 +186,37 @@
     const w = Math.max(1, Math.round(canvas.width * scale));
     const h = Math.max(1, Math.round(canvas.height * scale));
     ctx.drawImage(canvas, Math.round((dim - w) / 2), Math.round((dim - h) / 2), w, h);
-    const png = new Uint8Array(await (await KV.canvasToBlob(sq, 'image/png')).arrayBuffer());
-    const head = new ArrayBuffer(22);
-    const dv = new DataView(head);
-    dv.setUint16(2, 1, true);                 /* type: icon */
-    dv.setUint16(4, 1, true);                 /* count */
-    dv.setUint8(6, dim >= 256 ? 0 : dim);     /* width (0 = 256) */
-    dv.setUint8(7, dim >= 256 ? 0 : dim);     /* height */
-    dv.setUint16(10, 1, true);                /* planes */
-    dv.setUint16(12, 32, true);               /* bpp */
-    dv.setUint32(14, png.length, true);       /* data size */
-    dv.setUint32(18, 22, true);               /* data offset */
-    return new Blob([head, png], { type: 'image/x-icon' });
+    return new Uint8Array(await (await KV.canvasToBlob(sq, 'image/png')).arrayBuffer());
+  };
+
+  /* Multi-size ICO with embedded PNGs (Vista+): 16/32/48 (+256 for big sources). */
+  async function encodeICO(canvas) {
+    const sizes = [16, 32, 48];
+    if (Math.max(canvas.width, canvas.height) >= 128) sizes.push(256);
+    const pngs = [];
+    for (const dim of sizes) pngs.push(await KV.img.squareAt(canvas, dim));
+    const headSize = 6 + sizes.length * 16;
+    let total = headSize;
+    pngs.forEach(function (p) { total += p.length; });
+    const buf = new Uint8Array(total);
+    const dv = new DataView(buf.buffer);
+    dv.setUint16(2, 1, true);                    /* type: icon */
+    dv.setUint16(4, sizes.length, true);         /* count */
+    let offset = headSize;
+    sizes.forEach(function (dim, i) {
+      const o = 6 + i * 16;
+      dv.setUint8(o, dim >= 256 ? 0 : dim);      /* width (0 = 256) */
+      dv.setUint8(o + 1, dim >= 256 ? 0 : dim);  /* height */
+      dv.setUint16(o + 4, 1, true);              /* planes */
+      dv.setUint16(o + 6, 32, true);             /* bpp */
+      dv.setUint32(o + 8, pngs[i].length, true); /* data size */
+      dv.setUint32(o + 12, offset, true);        /* data offset */
+      buf.set(pngs[i], offset);
+      offset += pngs[i].length;
+    });
+    return new Blob([buf], { type: 'image/x-icon' });
   }
+  KV.img.encodeICO = encodeICO;
 
   async function encodeSinglePagePdf(canvas) {
     await KV.need('pdflib');
@@ -202,13 +242,30 @@
     pdf:  { ext: 'pdf' }
   };
 
-  /* opts: { quality (0..1), maxDim (px|0), jpgBg ('#rrggbb') } */
+  /* Binary-search the quality so the encoded size fits under targetKB. */
+  async function encodeToTargetSize(canvas, mime, targetKB) {
+    const limit = targetKB * 1024;
+    let lo = 0.05, hi = 1, best = null;
+    for (let i = 0; i < 8; i++) {
+      const q = (lo + hi) / 2;
+      const blob = await KV.canvasToBlob(canvas, mime, q);
+      if (blob.size <= limit) { best = blob; lo = q; }
+      else hi = q;
+    }
+    if (best) return best;
+    const floor = await KV.canvasToBlob(canvas, mime, 0.05);
+    if (floor.size <= limit) return floor;
+    throw new Error('A kért ' + targetKB + ' KB nem érhető el ennél a felbontásnál — ' +
+      'kicsinyítsd a képet is (Beállítások → Átméretezés). Legkisebb elérhető: ' +
+      KV.fmtBytes(floor.size) + '.');
+  }
+
+  /* opts: { quality, maxDim, jpgBg, rotate, flip, targetKB } */
   KV.img.convert = async function (file, srcFormat, target, opts) {
     opts = opts || {};
     const t = TARGETS[target];
     if (!t) throw new Error('Ismeretlen kép-célformátum: ' + target);
-    let canvas = await KV.img.decode(file, srcFormat);
-    canvas = KV.img.resizeTo(canvas, opts.maxDim | 0);
+    let canvas = await KV.img.prepare(file, srcFormat, opts);
 
     let blob;
     if (target === 'bmp') blob = encodeBMP(canvas);
@@ -219,11 +276,36 @@
       if (t.mime === 'image/avif' && !KV.caps['image/avif']) {
         throw new Error('Ez a böngésző nem tud AVIF formátumba kódolni (Chrome-ban működik).');
       }
-      blob = await KV.canvasToBlob(canvas, t.mime, t.lossy ? (opts.quality || 0.9) : undefined);
+      if (t.lossy && (opts.targetKB | 0) > 0) {
+        blob = await encodeToTargetSize(canvas, t.mime, opts.targetKB | 0);
+      } else {
+        blob = await KV.canvasToBlob(canvas, t.mime, t.lossy ? (opts.quality || 0.9) : undefined);
+      }
       if (blob.type !== t.mime) {
         throw new Error('Ez a böngésző nem támogatja a(z) ' + t.mime + ' kódolást.');
       }
     }
     return [{ name: KV.baseName(file.name) + '.' + t.ext, blob: blob }];
+  };
+
+  /* Favicon pack: one source image → multi-size ICO + PNG set + HTML snippet, zipped. */
+  KV.img.faviconPack = async function (entry) {
+    const canvas = await KV.img.decode(entry.file, entry.info.format);
+    const files = [];
+    files.push({ name: 'favicon.ico', u8: new Uint8Array(await (await encodeICO(canvas)).arrayBuffer()) });
+    const sizes = [16, 32, 180, 192, 512];
+    const names = { 16: 'favicon-16.png', 32: 'favicon-32.png', 180: 'apple-touch-icon.png', 192: 'icon-192.png', 512: 'icon-512.png' };
+    for (const dim of sizes) files.push({ name: names[dim], u8: await KV.img.squareAt(canvas, dim) });
+    const snippet = '<!-- Favicon csomag — másold a <head>-be: -->\n' +
+      '<link rel="icon" href="/favicon.ico" sizes="any">\n' +
+      '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">\n' +
+      '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">\n' +
+      '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n\n' +
+      '<!-- manifest.webmanifest-hez: -->\n' +
+      '"icons": [\n' +
+      '  { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },\n' +
+      '  { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }\n]\n';
+    files.push({ name: 'beillesztes.txt', u8: new TextEncoder().encode(snippet) });
+    return [{ name: 'favicon-csomag.zip', blob: await KV.data.zipOf(files) }];
   };
 })();

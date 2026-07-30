@@ -19,18 +19,21 @@
     return list;
   };
 
+  const TABLE_EXTRA = ['data:md-table|Markdown táblázat', 'data:sql|SQL INSERT (.sql)'];
   const DATA_TARGETS = {
-    csv:  ['data:json|JSON', 'data:xlsx|Excel (XLSX)', 'data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:yaml|YAML', 'data:html-table|HTML táblázat'],
-    tsv:  ['data:json|JSON', 'data:xlsx|Excel (XLSX)', 'data:csv|CSV', 'data:yaml|YAML', 'data:html-table|HTML táblázat'],
-    json: ['data:yaml|YAML', 'data:csv|CSV', 'data:xlsx|Excel (XLSX)', 'data:json-pretty|JSON (szépen formázva)', 'data:json-min|JSON (minimalizálva)', 'data:html-table|HTML táblázat'],
+    csv:  ['data:json|JSON', 'data:xlsx|Excel (XLSX)', 'data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:yaml|YAML', 'data:html-table|HTML táblázat'].concat(TABLE_EXTRA),
+    tsv:  ['data:json|JSON', 'data:xlsx|Excel (XLSX)', 'data:csv|CSV', 'data:yaml|YAML', 'data:html-table|HTML táblázat'].concat(TABLE_EXTRA),
+    json: ['data:yaml|YAML', 'data:csv|CSV', 'data:xlsx|Excel (XLSX)', 'data:xml-out|XML', 'data:json-pretty|JSON (szépen formázva)', 'data:json-min|JSON (minimalizálva)', 'data:html-table|HTML táblázat'].concat(TABLE_EXTRA),
     yaml: ['data:json|JSON', 'data:csv|CSV', 'data:xlsx|Excel (XLSX)'],
     xml:  ['data:json|JSON', 'data:yaml|YAML'],
-    xlsx: ['data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:json|JSON', 'data:html-table|HTML táblázat'],
-    xls:  ['data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:json|JSON', 'data:html-table|HTML táblázat'],
-    ods:  ['data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:json|JSON', 'data:html-table|HTML táblázat'],
-    md:   ['data:html-doc|HTML oldal', 'data:txt|Sima szöveg (.txt)'],
-    html: ['data:md|Markdown', 'data:txt|Sima szöveg (.txt)', 'data:csv-table|Táblázatok → CSV'],
-    txt:  ['data:from-b64|Base64 → eredeti fájl (dekódolás)']
+    xlsx: ['data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:json|JSON', 'data:html-table|HTML táblázat'].concat(TABLE_EXTRA),
+    xls:  ['data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:json|JSON', 'data:html-table|HTML táblázat'].concat(TABLE_EXTRA),
+    ods:  ['data:csv|CSV', 'data:tsv|TSV (tabos)', 'data:json|JSON', 'data:html-table|HTML táblázat'].concat(TABLE_EXTRA),
+    vcf:  ['data:csv|CSV', 'data:xlsx|Excel (XLSX)', 'data:json|JSON'].concat(TABLE_EXTRA),
+    ics:  ['data:csv|CSV', 'data:xlsx|Excel (XLSX)', 'data:json|JSON'].concat(TABLE_EXTRA),
+    md:   ['data:html-doc|HTML oldal', 'data:pdf-doc|PDF dokumentum', 'data:doc-word|Word dokumentum (.doc)', 'data:txt|Sima szöveg (.txt)'],
+    html: ['data:md|Markdown', 'data:doc-word|Word dokumentum (.doc)', 'data:txt|Sima szöveg (.txt)', 'data:csv-table|Táblázatok → CSV'],
+    txt:  ['data:pdf-doc|PDF dokumentum', 'data:from-b64|Base64 → eredeti fájl (dekódolás)']
   };
 
   const DOC_TARGETS = ['doc:html|HTML oldal', 'doc:md|Markdown', 'doc:txt|Sima szöveg (.txt)'];
@@ -121,6 +124,7 @@
           case 'json': return 'data:yaml';
           case 'yaml': case 'xml': return 'data:json';
           case 'xlsx': case 'xls': case 'ods': return 'data:csv';
+          case 'vcf': case 'ics': return 'data:csv';
           case 'md': return 'data:html-doc';
           case 'html': return 'data:md';
           default: return 'any:zip';

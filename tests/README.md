@@ -9,6 +9,10 @@ Headless Chromiumban, a **valós felületet vezérelve** próbálják végig a k
   (TTF→WOFF→TTF bájtra pontosan), HTML-táblázat→CSV, PDF oldal-tartomány/kiemelés,
   GIF-videócélok, thumbnail, service worker. **27 teszt.**
 
+- `smoke-test-3.js` — 3. kör: forgatás, cél-fájlméret, többméretű ICO, favicon-csomag,
+  szöveg→PDF ékezetes round-trip, Word .doc, MD-táblázat/SQL/XML, VCF/ICS, QR-kód,
+  téma-kapcsoló, húzásos átrendezés, vágás-időparser. **19 teszt.**
+
 ## Futtatás
 
 ```bash
@@ -16,6 +20,7 @@ npm install playwright-core        # egyszer
 python -m http.server 4189         # a repo gyökeréből
 node tests/smoke-test.js
 node tests/smoke-test-2.js
+node tests/smoke-test-3.js
 ```
 
 A Chromium a `CHROME_BIN`, az app címe a `KONVERTER_URL` környezeti változóval adható meg

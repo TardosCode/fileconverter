@@ -42,6 +42,32 @@
     return ffPromise;
   }
 
+  /* "90", "1:30", "1:02:03" → seconds; empty → null */
+  KV.media.parseTime = function (str) {
+    if (!str || !String(str).trim()) return null;
+    const parts = String(str).trim().split(':').map(Number);
+    if (parts.some(isNaN)) throw new Error('Érvénytelen időpont: „' + str + '” (példa: 90 vagy 1:30).');
+    let sec = 0;
+    parts.forEach(function (v) { sec = sec * 60 + v; });
+    return sec;
+  };
+
+  function trimArgs(opts) {
+    const args = [];
+    const start = KV.media.parseTime(opts.trimStart);
+    const end = KV.media.parseTime(opts.trimEnd);
+    if (start != null) args.push('-ss', String(start));
+    if (end != null) {
+      if (start != null && end <= start) throw new Error('A vágás vége korábbra esik, mint a kezdete.');
+      args.push('-to', String(end));
+    }
+    return args;
+  }
+
+  function vScale(o) {
+    return o.vHeight ? "scale=-2:'min(" + o.vHeight + ",ih)'" : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+  }
+
   const TARGETS = {
     mp3:  { ext: 'mp3',  mime: 'audio/mpeg',  args: function (o) { return ['-vn', '-b:a', o.kbps + 'k']; } },
     wav:  { ext: 'wav',  mime: 'audio/wav',   args: function ()  { return ['-vn']; } },
@@ -51,13 +77,13 @@
     mp4:  { ext: 'mp4',  mime: 'video/mp4',
             args: function () {
               /* even dimensions are mandatory for yuv420p h264 */
-              return ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+              return ['-vf', vScale(o),
                       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26',
                       '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '128k'];
             } },
     webm: { ext: 'webm', mime: 'video/webm',
-            args: function () {
-              return ['-c:v', 'libvpx', '-crf', '32', '-b:v', '1M', '-c:a', 'libvorbis'];
+            args: function (o) {
+              return ['-vf', vScale(o), '-c:v', 'libvpx', '-crf', '32', '-b:v', '1M', '-c:a', 'libvorbis'];
             } },
     gif:  { ext: 'gif',  mime: 'image/gif',
             args: function (o) {
@@ -71,7 +97,7 @@
     try {
       await ff.writeFile(inName, new Uint8Array(await file.arrayBuffer()));
       /* fixed 1 frame/second — keeps the output count sane for long videos */
-      const ret = await ff.exec(['-i', inName, '-y', '-vf', 'fps=1', 'frame-%04d.png']);
+      const ret = await ff.exec(['-i', inName, '-y'].concat(trimArgs(opts)).concat(['-vf', 'fps=1', 'frame-%04d.png']));
       if (ret !== 0) throw new Error('Az ffmpeg hibával állt le (' + ret + '). Részlet: … ' + logTail.slice(-4).join(' | '));
       const listing = await ff.listDir('/');
       const frames = listing.map(function (e) { return e.name; })
@@ -106,8 +132,9 @@
     const outName = 'out.' + t.ext;
     try {
       await ff.writeFile(inName, new Uint8Array(await file.arrayBuffer()));
-      const o = { kbps: opts.audioKbps || 192, gifFps: opts.gifFps || 10, gifWidth: opts.gifWidth || 480 };
-      const ret = await ff.exec(['-i', inName, '-y'].concat(t.args(o)).concat([outName]));
+      const o = { kbps: opts.audioKbps || 192, gifFps: opts.gifFps || 10,
+                  gifWidth: opts.gifWidth || 480, vHeight: parseInt(opts.vHeight, 10) || 0 };
+      const ret = await ff.exec(['-i', inName, '-y'].concat(trimArgs(opts)).concat(t.args(o)).concat([outName]));
       if (ret !== 0) {
         throw new Error('Az ffmpeg hibával állt le (' + ret + '). Részlet: … ' +
           logTail.slice(-4).join(' | '));

@@ -1,7 +1,7 @@
 /* Konverter — service worker. Precaches the app shell; vendor libraries are
  * cached on first use, so after one visit the whole app works offline
  * (except the CDN-hosted ffmpeg core, which the browser HTTP-caches itself). */
-const VERSION = 'konverter-v3';
+const VERSION = 'konverter-v4';
 
 const SHELL = [
   './',
